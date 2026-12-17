@@ -1,6 +1,7 @@
 # HLTH-20152: Formal Resolution of Survival Paradoxes in Epidemiology (Lean 4)
 
 [![Verify Lean 4](https://github.com/sntntHb/hlth-20152-survival-paradox-lean4/actions/workflows/verify-lean4.yml/badge.svg)](https://github.com/sntntHb/hlth-20152-survival-paradox-lean4/actions/workflows/verify-lean4.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25320542.svg)](https://doi.org/10.5281/zenodo.25320542)
 
 Machine-checked, standalone **Lean 4** (`leanprover/lean4:v4.36.0`, zero external dependencies, `Init`-only) resolution of the open problem **HLTH-20152** (*"Grand Challenge: Understanding Survival Paradoxes in Epidemiology"*, Jimmy T. Efird, Wesley T. O'Neal, Whitney L. Kennedy, and Alan P. Kypson, *Frontiers in Public Health* **1**, 3 (2013), `doi:10.3389/fpubh.2013.00003`).
 
@@ -39,3 +40,9 @@ python3 verify_all.py
 - `lean-toolchain`: Pins `leanprover/lean4:v4.36.0`.
 - `SurvivalParadoxResolution.lean`: Complete standalone Lean 4 formalization of Theorems 1–4 and all corollaries.
 - `verify_all.py`: Independent randomized and exact-rational verification script (10,000 collider models, 5,000 logistic models, competing-causes divergence, longitudinal frailty trajectories).
+
+## Citation & DOI
+- **Zenodo Record:** https://zenodo.org/records/25320542
+- **Version DOI (`v1.0.0`):** `10.5281/zenodo.25320542`
+- **Concept DOI (all versions):** `10.5281/zenodo.25320541`
+- See `CITATION.cff` for machine-readable citation metadata.
