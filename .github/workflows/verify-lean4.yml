@@ -1,0 +1,87 @@
+name: Verify Lean 4
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Lean 4.36.0 via elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -o elan-init.sh
+          sh elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Show Lean version
+        run: lean --version
+
+      - name: Compile SurvivalParadoxResolution.lean (standalone zero-import)
+        run: lean -o SurvivalParadoxResolution.olean SurvivalParadoxResolution.lean
+
+      - name: Static scan & standard-axioms audit
+        run: |
+          python3 - <<'PY'
+          import os, pathlib, re, subprocess, tempfile, textwrap
+
+          src = pathlib.Path("SurvivalParadoxResolution.lean").read_text(encoding="utf-8")
+          no_block = re.sub(r"/-.*?-/", "", src, flags=re.S)
+          code_lines = [re.sub(r"--.*$", "", line) for line in no_block.splitlines()]
+          code = "\n".join(code_lines)
+
+          imports = [line.strip() for line in code_lines if line.strip().startswith("import ")]
+          assert not imports, f"Unexpected external imports: {imports}"
+
+          forbidden = [
+              "sorry", "admit", "axiom", "unsafe", "implemented_by",
+              "extern", "debug.skipKernelTC", "#exit", "prelude", "native_decide",
+          ]
+          for tok in forbidden:
+              assert not re.search(rf"(?<![A-Za-z0-9_]){re.escape(tok)}(?![A-Za-z0-9_])", code), \
+                  f"Forbidden token found in code: {tok}"
+
+          audit = textwrap.dedent('''\
+          import Lean
+          import SurvivalParadoxResolution
+          open Lean Elab Command in
+          #eval show CommandElabM Unit from do
+            let env ← getEnv
+            let allowed : List Name := [``propext, ``Classical.choice, ``Quot.sound]
+            let mut n : Nat := 0
+            for (c, _) in env.constants.toList do
+              if (`HLTH20152).isPrefixOf c then
+                n := n + 1
+                let axs ← _root_.Lean.collectAxioms c
+                for a in axs do
+                  if !allowed.contains a then
+                    throwError s!"Unexpected axiom {a} in {c}"
+            IO.println s!"AXIOM_AUDIT_PASS decls={n}"
+          ''')
+          with tempfile.TemporaryDirectory() as td:
+              tmp = pathlib.Path(td) / "Audit.lean"
+              tmp.write_text(audit, encoding="utf-8")
+              env = os.environ.copy()
+              env["LEAN_PATH"] = "."
+              r = subprocess.run(["lean", str(tmp)], capture_output=True, text=True, env=env, check=False)
+              print(r.stdout)
+              if r.stderr:
+                  print(r.stderr)
+              assert r.returncode == 0, f"Axiom audit failed with code {r.returncode}"
+              assert "AXIOM_AUDIT_PASS" in r.stdout
+          PY
+
+      - name: Run independent Python verification suite
+        run: python3 verify_all.py

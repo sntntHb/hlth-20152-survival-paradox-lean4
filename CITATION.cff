@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+title: "Pure Lean 4 Formal Resolution of HLTH-20152: Survival Paradoxes in Epidemiology"
+message: "If you use this Lean 4 formalization or verification suite, please cite it as below."
+type: software
+authors:
+  - alias: sntntHb
+    name: sntntHb
+repository-code: "https://github.com/sntntHb/hlth-20152-survival-paradox-lean4"
+license: MIT
+version: "1.0.0"
+date-released: "2026-12-17"
+keywords:
+  - lean4
+  - formal-verification
+  - epidemiology
+  - public-health
+  - survival-paradox
+  - collider-bias
+  - obesity-paradox
+  - hlth-20152
